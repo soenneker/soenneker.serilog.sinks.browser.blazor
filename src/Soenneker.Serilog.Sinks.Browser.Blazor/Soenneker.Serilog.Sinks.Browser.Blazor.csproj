@@ -50,6 +50,6 @@
         <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.1" />
         <PackageReference Include="Soenneker.Extensions.String" Version="11.0.851" />
         <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.141" />
-        <PackageReference Include="Soenneker.Utils.ReusableStringWriter" Version="11.0.46" />
+        <PackageReference Include="Soenneker.Utils.ReusableStringWriter" Version="11.0.47" />
     </ItemGroup>
 </Project>
