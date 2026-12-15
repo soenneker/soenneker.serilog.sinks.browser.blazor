@@ -48,8 +48,8 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.JSInterop" Version="11.0.1" />
         <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.1" />
-        <PackageReference Include="Soenneker.Extensions.String" Version="11.0.851" />
+        <PackageReference Include="Soenneker.Extensions.String" Version="11.0.854" />
         <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.142" />
-        <PackageReference Include="Soenneker.Utils.ReusableStringWriter" Version="11.0.46" />
+        <PackageReference Include="Soenneker.Utils.ReusableStringWriter" Version="11.0.47" />
     </ItemGroup>
 </Project>
