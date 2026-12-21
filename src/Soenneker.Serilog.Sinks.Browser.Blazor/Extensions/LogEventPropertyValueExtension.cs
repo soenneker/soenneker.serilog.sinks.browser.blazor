@@ -40,8 +40,9 @@ internal static class LogEventPropertyValueExtension
 			case StructureValue st:
 				var dict = new Dictionary<string, object?>(st.Properties.Count);
 
-				foreach (LogEventProperty kv in st.Properties)
+				for (int i = 0; i < st.Properties.Count; i++)
 				{
+					LogEventProperty kv = st.Properties[i];
 					dict[kv.Name] = kv.Value.ToInteropValue();
 				}
 				return dict;
