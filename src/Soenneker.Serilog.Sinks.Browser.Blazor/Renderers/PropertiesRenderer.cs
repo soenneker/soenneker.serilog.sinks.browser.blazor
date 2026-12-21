@@ -28,15 +28,21 @@ internal sealed class PropertiesRenderer : BaseRenderer
             return;
         HashSet<string> messageTemplateProperties = _messageProperties.GetValue(logEvent.MessageTemplate, GetTemplatePropertyNames);
 
-        foreach (KeyValuePair<string, LogEventPropertyValue> property in logEvent.Properties)
+        if (logEvent.Properties is Dictionary<string, LogEventPropertyValue> properties)
         {
-            // Skip properties already in either template
-            if (messageTemplateProperties.Contains(property.Key) || _templatePropertyNames.Contains(property.Key))
-                continue;
-
-            emitToken(property.Value.ToInteropValue(_token.Format));
+            foreach (var property in properties)
+                RenderProperty(property);
+            return;
         }
 
+        foreach (var property in logEvent.Properties)
+            RenderProperty(property);
+
+        void RenderProperty(KeyValuePair<string, LogEventPropertyValue> property)
+        {
+            if (!messageTemplateProperties.Contains(property.Key) && !_templatePropertyNames.Contains(property.Key))
+                emitToken(property.Value.ToInteropValue(_token.Format));
+        }
     }
 
     private static HashSet<string> GetTemplatePropertyNames(MessageTemplate template)

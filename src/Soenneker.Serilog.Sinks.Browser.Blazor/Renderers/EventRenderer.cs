@@ -12,6 +12,7 @@ namespace Soenneker.Serilog.Sinks.Browser.Blazor.Renderers;
 internal sealed class EventRenderer : BaseRenderer
 {
     private readonly PropertyToken _token;
+    private string? _padding;
     private readonly IFormatProvider? _formatProvider;
 
     public EventRenderer(PropertyToken token, IFormatProvider? formatProvider)
@@ -26,7 +27,10 @@ internal sealed class EventRenderer : BaseRenderer
         if (!logEvent.Properties.TryGetValue(_token.PropertyName, out LogEventPropertyValue? propertyValue))
         {
             if (_token.Alignment is not null)
-                emitToken(new string(' ', _token.Alignment.Value.Width));
+            {
+                int width = _token.Alignment.Value.Width;
+                emitToken(width <= 256 ? _padding ??= new string(' ', width) : new string(' ', width));
+            }
             return;
         }
 
