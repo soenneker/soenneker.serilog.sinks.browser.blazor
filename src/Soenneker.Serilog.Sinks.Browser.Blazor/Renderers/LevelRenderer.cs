@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Serilog.Events;
 using Serilog.Parsing;
 using Soenneker.Serilog.Sinks.Browser.Blazor.Extensions;
@@ -18,12 +19,12 @@ internal sealed class LevelRenderer : BaseRenderer
             _prefixes[i] = ((LogEventLevel)i).ToLevelPrefix().Pad(levelToken.Alignment);
     }
 
-    internal override void Render(LogEvent logEvent, TokenEmitter emitToken)
+    internal override void Render(LogEvent logEvent, List<object?> output)
     {
         int level = (int)logEvent.Level;
         string alignedOutput = (uint)level < (uint)_prefixes.Length
             ? _prefixes[level]
             : logEvent.Level.ToLevelPrefix().Pad(_levelToken.Alignment);
-        emitToken(alignedOutput);
+        output.Add(alignedOutput);
     }
 }

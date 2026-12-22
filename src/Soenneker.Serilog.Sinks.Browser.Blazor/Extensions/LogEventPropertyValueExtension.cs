@@ -1,6 +1,5 @@
-﻿using System.IO;
+﻿using System;
 using System.Collections.Generic;
-using System.Text;
 using Serilog.Events;
 using Soenneker.Utils.ReusableStringWriter;
 using Soenneker.Serilog.Sinks.Browser.Blazor.Internal;
@@ -29,11 +28,15 @@ internal static class LogEventPropertyValueExtension
 				}
 
 			case SequenceValue sqv:
-				var array = new object?[sqv.Elements.Count];
+				IReadOnlyList<LogEventPropertyValue> elements = sqv.Elements;
+				if (elements.Count == 0)
+					return Array.Empty<object?>();
 
-				for (var i = 0; i < sqv.Elements.Count; i++)
+				var array = new object?[elements.Count];
+
+				for (var i = 0; i < array.Length; i++)
 				{
-					array[i] = sqv.Elements[i].ToInteropValue();
+					array[i] = elements[i].ToInteropValue();
 				}
 				return array;
 
@@ -50,9 +53,15 @@ internal static class LogEventPropertyValueExtension
 			case DictionaryValue dv:
 				var resultDict = new Dictionary<object, object?>(dv.Elements.Count);
 
-				foreach (KeyValuePair<ScalarValue, LogEventPropertyValue> kv in dv.Elements)
+				if (dv.Elements is Dictionary<ScalarValue, LogEventPropertyValue> entries)
 				{
-					resultDict[kv.Key.ToInteropValue()!] = kv.Value.ToInteropValue();
+					foreach (var entry in entries)
+						resultDict[entry.Key.Value!] = entry.Value.ToInteropValue();
+				}
+				else
+				{
+					foreach (var entry in dv.Elements)
+						resultDict[entry.Key.Value!] = entry.Value.ToInteropValue();
 				}
 
 				return resultDict;

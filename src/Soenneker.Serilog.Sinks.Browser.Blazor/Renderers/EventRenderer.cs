@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using Serilog.Events;
@@ -21,7 +22,7 @@ internal sealed class EventRenderer : BaseRenderer
         _formatProvider = formatProvider;
     }
 
-    internal override void Render(LogEvent logEvent, TokenEmitter emitToken)
+    internal override void Render(LogEvent logEvent, List<object?> output)
     {
         // If the property is missing, render nothing (but respect alignment if present).
         if (!logEvent.Properties.TryGetValue(_token.PropertyName, out LogEventPropertyValue? propertyValue))
@@ -29,7 +30,7 @@ internal sealed class EventRenderer : BaseRenderer
             if (_token.Alignment is not null)
             {
                 int width = _token.Alignment.Value.Width;
-                emitToken(width <= 256 ? _padding ??= new string(' ', width) : new string(' ', width));
+                output.Add(width <= 256 ? _padding ??= new string(' ', width) : new string(' ', width));
             }
             return;
         }
@@ -59,6 +60,6 @@ internal sealed class EventRenderer : BaseRenderer
         if (_token.Alignment is not null && result.Length < _token.Alignment.Value.Width)
             result = result.PadLeft(_token.Alignment.Value.Width);
 
-        emitToken(result);
+        output.Add(result);
     }
 }

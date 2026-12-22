@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using Serilog.Events;
 using Serilog.Parsing;
@@ -8,30 +9,30 @@ namespace Soenneker.Serilog.Sinks.Browser.Blazor.Renderers;
 
 internal sealed class MessageTemplateRenderer : BaseRenderer
 {
-    internal override void Render(LogEvent logEvent, TokenEmitter emitToken)
+    internal override void Render(LogEvent logEvent, List<object?> output)
     {
         if (logEvent.MessageTemplate.Tokens is MessageTemplateToken[] tokens)
         {
             foreach (MessageTemplateToken token in tokens)
-                RenderToken(token, logEvent, emitToken);
+                RenderToken(token, logEvent, output);
 
             return;
         }
 
         foreach (MessageTemplateToken token in logEvent.MessageTemplate.Tokens)
-            RenderToken(token, logEvent, emitToken);
+            RenderToken(token, logEvent, output);
     }
 
-    private static void RenderToken(MessageTemplateToken token, LogEvent logEvent, TokenEmitter emitToken)
+    private static void RenderToken(MessageTemplateToken token, LogEvent logEvent, List<object?> output)
     {
         switch (token)
         {
             case TextToken tt:
-                emitToken(tt.Text);
+                output.Add(tt.Text);
                 break;
             case PropertyToken pt:
                 if (logEvent.Properties.TryGetValue(pt.PropertyName, out LogEventPropertyValue? propertyValue))
-                    emitToken(propertyValue.ToInteropValue());
+                    output.Add(propertyValue.ToInteropValue());
                 break;
             default:
                 throw new InvalidOperationException();

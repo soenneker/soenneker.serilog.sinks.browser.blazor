@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Serilog.Events;
 using Serilog.Formatting.Display;
 using Serilog.Parsing;
@@ -13,32 +14,22 @@ internal sealed class OutputFormatter
     [ThreadStatic]
     private static List<object?>? _threadOutput;
 
-    [ThreadStatic]
-    private static BaseRenderer.TokenEmitter? _threadEmitter;
-
-    [ThreadStatic]
-    private static bool _formatting;
-
-    private readonly List<BaseRenderer> _renderers;
+    private readonly BaseRenderer[] _renderers;
 
     internal OutputFormatter(string outputTemplate, IFormatProvider? formatProvider)
     {
         MessageTemplate template = new MessageTemplateParser().Parse(outputTemplate);
-        _renderers = [];
+        MessageTemplateToken[] tokens = template.Tokens as MessageTemplateToken[] ?? template.Tokens.ToArray();
+        _renderers = new BaseRenderer[tokens.Length];
 
-        foreach (MessageTemplateToken token in template.Tokens)
+        for (int i = 0; i < tokens.Length; i++)
         {
-            switch (token)
+            _renderers[i] = tokens[i] switch
             {
-                case TextToken textToken:
-                    _renderers.Add(new TextRenderer(textToken.Text));
-                    break;
-                case PropertyToken propertyToken:
-                    _renderers.Add(CreateRenderer(propertyToken, formatProvider, template));
-                    break;
-                default:
-                    throw new InvalidOperationException($"Unsupported token type: {token.GetType().Name}");
-            }
+                TextToken text => new TextRenderer(text.Text),
+                PropertyToken property => CreateRenderer(property, formatProvider, template),
+                _ => throw new InvalidOperationException($"Unsupported token type: {tokens[i].GetType().Name}")
+            };
         }
     }
 
@@ -58,22 +49,23 @@ internal sealed class OutputFormatter
 
     internal object?[] Format(LogEvent logEvent)
     {
-        bool nested = _formatting;
-        List<object?> output = nested ? new List<object?>(_renderers.Count * 2) : _threadOutput ??= new List<object?>(_renderers.Count * 2);
-        BaseRenderer.TokenEmitter emitToken = nested ? output.Add : _threadEmitter ??= output.Add;
-        _formatting = true;
-
+        // A renderer can log recursively. Only idle buffers are available to nested calls.
+        List<object?> output = _threadOutput ?? new List<object?>(_renderers.Length * 2);
+        _threadOutput = null;
         try
         {
             foreach (BaseRenderer renderer in _renderers)
-                renderer.Render(logEvent, emitToken);
+                renderer.Render(logEvent, output);
 
             return output.ToArray();
         }
         finally
         {
-            output.Clear();
-            _formatting = nested;
+            if (output.Capacity <= 4096)
+            {
+                output.Clear();
+                _threadOutput = output;
+            }
         }
     }
 }

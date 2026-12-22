@@ -1,4 +1,5 @@
-﻿using System;
+﻿using System.Collections.Generic;
+using System;
 using System.Globalization;
 using Serilog.Events;
 using Serilog.Parsing;
@@ -20,11 +21,11 @@ internal sealed class TimestampRenderer : BaseRenderer
         _formatProvider = formatProvider;
     }
 
-    internal override void Render(LogEvent logEvent, TokenEmitter emitToken)
+    internal override void Render(LogEvent logEvent, List<object?> output)
     {
-        if (_formatProvider is null)
+        if (_formatProvider is null || _formatProvider.GetType() == typeof(CultureInfo))
         {
-            emitToken(logEvent.Timestamp.ToString(_token.Format, CultureInfo.InvariantCulture).Pad(_token.Alignment));
+            output.Add(logEvent.Timestamp.ToString(_token.Format, _formatProvider ?? CultureInfo.InvariantCulture).Pad(_token.Alignment));
             return;
         }
 
@@ -42,8 +43,8 @@ internal sealed class TimestampRenderer : BaseRenderer
         }
 
         if (_token.Alignment is not null)
-            emitToken(result.Pad(_token.Alignment));
+            output.Add(result.Pad(_token.Alignment));
         else
-            emitToken(result);
+            output.Add(result);
     }
 }

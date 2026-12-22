@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Serilog.Events;
 using Soenneker.Serilog.Sinks.Browser.Blazor.Renderers.Base;
 
@@ -12,8 +13,8 @@ internal sealed class TextRenderer : BaseRenderer
         _text = text;
     }
 
-    internal override void Render(LogEvent logEvent, TokenEmitter emitToken)
+    internal override void Render(LogEvent logEvent, List<object?> output)
     {
-        emitToken(_text);
+        output.Add(_text);
     }
 }

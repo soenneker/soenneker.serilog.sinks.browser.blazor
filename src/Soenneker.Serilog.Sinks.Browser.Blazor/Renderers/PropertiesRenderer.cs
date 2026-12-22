@@ -21,12 +21,18 @@ internal sealed class PropertiesRenderer : BaseRenderer
         _templatePropertyNames = GetTemplatePropertyNames(outputTemplate);
     }
 
-    internal override void Render(LogEvent logEvent, TokenEmitter emitToken)
+    internal override void Render(LogEvent logEvent, List<object?> output)
     {
-        // Precompute property names from the message template
         if (logEvent.Properties.Count == 0)
             return;
-        HashSet<string> messageTemplateProperties = _messageProperties.GetValue(logEvent.MessageTemplate, GetTemplatePropertyNames);
+
+        // Literal messages have no property names to cache or exclude.
+        HashSet<string>? messageTemplateProperties = null;
+        MessageTemplate template = logEvent.MessageTemplate;
+        bool literal = template.Tokens is MessageTemplateToken[] tokens && tokens is [] or [TextToken];
+        if (!literal &&
+            !_messageProperties.TryGetValue(template, out messageTemplateProperties))
+            messageTemplateProperties = _messageProperties.GetValue(template, GetTemplatePropertyNames);
 
         if (logEvent.Properties is Dictionary<string, LogEventPropertyValue> properties)
         {
@@ -40,8 +46,8 @@ internal sealed class PropertiesRenderer : BaseRenderer
 
         void RenderProperty(KeyValuePair<string, LogEventPropertyValue> property)
         {
-            if (!messageTemplateProperties.Contains(property.Key) && !_templatePropertyNames.Contains(property.Key))
-                emitToken(property.Value.ToInteropValue(_token.Format));
+            if (messageTemplateProperties?.Contains(property.Key) != true && !_templatePropertyNames.Contains(property.Key))
+                output.Add(property.Value.ToInteropValue(_token.Format));
         }
     }
 
@@ -49,12 +55,17 @@ internal sealed class PropertiesRenderer : BaseRenderer
     {
         var propertyNames = new HashSet<string>();
 
-        foreach (MessageTemplateToken token in template.Tokens)
+        if (template.Tokens is MessageTemplateToken[] tokens)
         {
-            if (token is PropertyToken namedProperty)
-            {
-                propertyNames.Add(namedProperty.PropertyName);
-            }
+            foreach (MessageTemplateToken token in tokens)
+                if (token is PropertyToken property)
+                    propertyNames.Add(property.PropertyName);
+        }
+        else
+        {
+            foreach (MessageTemplateToken token in template.Tokens)
+                if (token is PropertyToken property)
+                    propertyNames.Add(property.PropertyName);
         }
 
         return propertyNames;

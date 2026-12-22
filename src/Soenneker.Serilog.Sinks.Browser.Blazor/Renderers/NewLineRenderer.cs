@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using Serilog.Events;
 using Serilog.Parsing;
@@ -15,8 +16,8 @@ internal sealed class NewLineRenderer : BaseRenderer
         _text = alignment is null ? Environment.NewLine : Environment.NewLine.Pad(alignment.Value.Widen(Environment.NewLine.Length));
     }
 
-    internal override void Render(LogEvent logEvent, TokenEmitter emitToken)
+    internal override void Render(LogEvent logEvent, List<object?> output)
     {
-        emitToken(_text);
+        output.Add(_text);
     }
 }
